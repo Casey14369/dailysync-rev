@@ -41,4 +41,5 @@ jobs:
       - run: yarn sync_cn
         env:
           GARMIN_SESSION_DB_PATH: ${{ runner.temp }}/garmin.db
+          GARMIN_SESSIONS: ${{ secrets.GARMIN_SESSIONS }}
         timeout-minutes: 5
