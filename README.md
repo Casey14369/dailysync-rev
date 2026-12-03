@@ -24,7 +24,7 @@
 gitlab: 
 [https://gitlab.com/gooin/dailysync](https://gitlab.com/gooin/dailysync)
 
-github:（actions方式正常可用）
+GitHub 上游仓库
 [https://github.com/gooin/dailysync-rev](https://github.com/gooin/dailysync-rev)
 
 ## Docker版本
@@ -68,9 +68,41 @@ docker-compose up
 ```shell
 docker start daily-sync
 ```
-## Github运行方案
-因为项目之前在Github上占用过多资源被封禁，现在已经调整了执行的频率，熟悉代码的话，将代码下载下来，上传到github，通过 github Actions执行
-具体参考下方文档或参考视频教程: https://www.bilibili.com/video/BV1v94y1Q7oR/?spm_id_from=333.999.0.0
+## GitHub Actions 运行方案
+
+本仓库提供两个方向的日常活动同步和历史迁移。日常同步在工作流启用后每 6 小时检查一次，也可手动运行。历史迁移仅手动运行。
+
+| 工作流 | 方向 | 触发方式 |
+| --- | --- | --- |
+| `Sync Garmin CN to Garmin Global` | 中国区 → 国际区 | 定时、手动或推送到 `main` 时 |
+| `Sync Garmin Global to Garmin CN` | 国际区 → 中国区 | 定时或手动 |
+| `Migrate Garmin CN to Garmin Global` | 中国区 → 国际区 | 手动 |
+| `Migrate Garmin Global to Garmin CN` | 国际区 → 中国区 | 手动 |
+
+### 配置账号和会话
+
+1. 在仓库打开 **Settings → Secrets and variables → Actions**，用 **New repository secret** 添加以下内容。
+
+   | Secret | 内容 |
+   | --- | --- |
+   | `GARMIN_USERNAME`、`GARMIN_PASSWORD` | 中国区账号和密码 |
+   | `GARMIN_GLOBAL_USERNAME`、`GARMIN_GLOBAL_PASSWORD` | 国际区账号和密码 |
+   | `GARMIN_SESSIONS` | 在可信设备上登录两个佳明账号后取得的会话 JSON。顶层键为 `CN` 和 `GLOBAL`，每个键下包含对应的完整 `oauth1` 和 `oauth2` 对象。 |
+
+2. 在 **Actions** 里打开所需方向的日常同步，选择 **Run workflow** 验证。一次成功运行也可能没有新活动可同步。
+3. 查看失败步骤的日志。若在登录步骤遇到 `429`（请求过多），先确认 `GARMIN_SESSIONS` 已配置且包含两区会话，避免连续重跑。若佳明持续拒绝现有会话（例如 `401`），在可信设备上重新取得会话，更新同一个 Secret 后再运行。
+
+工作流优先使用 `GARMIN_SESSIONS`，从而减少在 GitHub 托管环境用密码重新登录。四个工作流均以只读权限访问仓库，将会话数据库放在本次运行的临时目录。请仅通过 Actions Secrets 保存账号密码和会话，避免将它们写进源代码、日志或提交记录。
+
+如果已有本地的 `准备佳明会话.command`，可用它生成 `GARMIN_SESSIONS`。也可以从可信设备上已有的会话中导出两区的 `oauth1`、`oauth2` 并按上表组合。保存后清理剪贴板中的会话内容。
+
+### 上游近一年的更新
+
+以本仓库分叉时的共同提交为起点，核对至 2026 年 12 月 3 日。以下为上游变更。 [查看 31 个提交](https://github.com/gooin/dailysync-rev/compare/0ce5af718e4721dc4696082475f6decbe8156311...b51c7e2b947d1f2ffe32b3381e2c0995a214877e)
+
+- **登录会话。** 上游增加了本地导出和从环境变量读取两区 OAuth 会话的能力。它能减少用密码重新登录，但上游 README 仍记录了 GitHub 托管环境登录时的 `429` 限流。四个默认 Garmin 工作流尚未传入新增会话变量，仍包含提交会话数据库的步骤。 [会话改进 #17](https://github.com/gooin/dailysync-rev/pull/17) · [上游 README](https://github.com/gooin/dailysync-rev/blob/b51c7e2b947d1f2ffe32b3381e2c0995a214877e/README.md) · [上游工作流](https://github.com/gooin/dailysync-rev/tree/b51c7e2b947d1f2ffe32b3381e2c0995a214877e/.github/workflows)
+- **同步和迁移。** 上游增加了可选的步数、睡眠和 HRV 等健康数据同步。历史迁移支持自动翻页和更快的去重，日常活动同步改用数据库记录进度，修复了两次同步间新增超过默认 10 条时可能漏同步的问题。 [健康数据 #18](https://github.com/gooin/dailysync-rev/pull/18) · [历史迁移 #19](https://github.com/gooin/dailysync-rev/pull/19) · [增量同步 #22](https://github.com/gooin/dailysync-rev/pull/22)
+- **运行和维护。** 上游改进了 Docker 数据库持久化和运行依赖，并增加自动构建和测试检查。 [Docker #13](https://github.com/gooin/dailysync-rev/pull/13) · [Docker #14](https://github.com/gooin/dailysync-rev/pull/14) · [构建与检查 #23](https://github.com/gooin/dailysync-rev/pull/23)
 
 ## 使用前账号准备与配置
 
@@ -165,22 +197,9 @@ Windows在文件管理器中打开脚本所在的目录，在地址栏输入 `cm
 ```shell
 yarn
 ```
-### 填入账号密码
-打开 `src/constant.ts`,
-填入您的佳明账号及密码
-```js
-//中国区
-export const GARMIN_USERNAME_DEFAULT = 'example@example.com';
-export const GARMIN_PASSWORD_DEFAULT = 'password';
-//国际区
-export const GARMIN_GLOBAL_USERNAME_DEFAULT = 'example@example.com';
-export const GARMIN_GLOBAL_PASSWORD_DEFAULT = 'password';
+### 配置本地账号
 
-// 佳明迁移数量配置（批量同步历史数据使用）
-export const GARMIN_MIGRATE_NUM_DEFAULT = 100; //每次要迁移的数量，不要填太大
-export const GARMIN_MIGRATE_START_DEFAULT = 0; // 从第几条活动开始
-
-```
+在运行脚本的终端设置中国区的 `GARMIN_USERNAME`、`GARMIN_PASSWORD` 和国际区的 `GARMIN_GLOBAL_USERNAME`、`GARMIN_GLOBAL_PASSWORD` 环境变量。批量迁移时，可在运行环境中设置 `GARMIN_MIGRATE_NUM` 和 `GARMIN_MIGRATE_START` 来指定条数和起点。
 
 ### 运行脚本
 注意： 如果执行不能成功，请尝试将梯子更换为美国IP，多更换几个ip试试
@@ -266,7 +285,7 @@ tail -100f /var/log/dailysync.log
 
 ### 同步数据
 
-- 约每20分钟左右检查当前中国区账号中是否有新的运动数据，如有则自动下载上传到国际区，并同步到Strava。 对应 `Action`: `Sync Garmin CN to Garmin Global`
+- 开启定时工作流后，每 6 小时检查中国区账号是否有新活动，并将新活动上传到国际区。已在佳明绑定 Strava 的账号可继续通过佳明同步到 Strava。对应 `Sync Garmin CN to Garmin Global`。
 - 如果您常用的是国际区，想要在国内运动软件（悦跑圈/咕咚/keep/郁金香等等）同步运动数据及微信运动中显示 【Garmin手表 骑行xx分钟】（[微信运动效果](./assets/wx_sport.jpg)）
   此工具可以实现自动反向同步中国区。 对应 `Action`: `Sync Garmin Global to Garmin CN`
   - 微信步数同步：
@@ -282,7 +301,7 @@ tail -100f /var/log/dailysync.log
 
 #### 账号安全：
 
-账号及密码保存在自己的 `github secrets` 中，不会泄露，运行代码均 **开放源码**，欢迎提交`PR`。
+GitHub Actions 的账号、密码和会话通过仓库 Secrets 提供。佳明会话也能用于访问账号，请像保管密码一样保管。
 
 #### 进群讨论
 
