@@ -4,7 +4,7 @@ export const FILE_SUFFIX = {
     TCX: 'tcx',
 };
 export const DOWNLOAD_DIR = './garmin_fit_files';
-export const DB_FILE_PATH = './db/garmin.db';
+export const DB_FILE_PATH = process.env.GARMIN_SESSION_DB_PATH ?? './db/garmin.db';
 export const AESKEY_DEFAULT = 'LSKDAJALSD';
 /**
  * GARMIN ACCOUNT

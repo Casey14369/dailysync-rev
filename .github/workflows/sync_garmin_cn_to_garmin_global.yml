@@ -28,16 +28,17 @@ jobs:
     runs-on: ubuntu-latest
     name: Sync Garmin CN to Garmin Global
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v3
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v3
         with:
           node-version: '18'
           cache: 'yarn'
       - run: yarn
       - run: yarn sync_cn
+        env:
+          GARMIN_SESSION_DB_PATH: ${{ runner.temp }}/garmin.db
         timeout-minutes: 5
-      - uses: stefanzweifel/git-auto-commit-action@v5
-        with:
-          commit_message: Save Garmin Session
