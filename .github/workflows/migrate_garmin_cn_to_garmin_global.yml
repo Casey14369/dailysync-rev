@@ -30,3 +30,4 @@ jobs:
       - run: yarn migrate_garmin_cn_to_global
         env:
           GARMIN_SESSION_DB_PATH: ${{ runner.temp }}/garmin.db
+          GARMIN_SESSIONS: ${{ secrets.GARMIN_SESSIONS }}
