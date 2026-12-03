@@ -17,15 +17,16 @@ jobs:
     runs-on: ubuntu-latest
     name: Migrate Garmin Global to Garmin CN
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v3
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v3
         with:
           node-version: '18'
           cache: 'yarn'
       - run: yarn
       - run: yarn migrate_garmin_global_to_cn
-      - uses: stefanzweifel/git-auto-commit-action@v5
-        with:
-          commit_message: Save Garmin Session
+        env:
+          GARMIN_SESSION_DB_PATH: ${{ runner.temp }}/garmin.db
