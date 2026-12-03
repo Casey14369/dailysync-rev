@@ -1,5 +1,6 @@
 import { AESKEY_DEFAULT, DB_FILE_PATH, DOWNLOAD_DIR, GARMIN_USERNAME_DEFAULT } from '../constant';
 import sqlite3 from 'sqlite3';
+import { getSessionFromEnv } from './garmin_session_env';
 import { Database, open } from 'sqlite';
 
 const CryptoJS = require('crypto-js');
@@ -45,6 +46,11 @@ export const updateSessionToDB = async (type: 'CN' | 'GLOBAL', session: Record<s
 };
 
 export const getSessionFromDB = async (type: 'CN' | 'GLOBAL'): Promise<Record<string, any> | undefined> => {
+    const configuredSession = getSessionFromEnv(type);
+    if (configuredSession) {
+        return configuredSession;
+    }
+
     const db = await getDB();
     const queryResult = await db.get(
         'SELECT session FROM garmin_session WHERE user = ? AND region = ? ',
